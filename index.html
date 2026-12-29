@@ -67,7 +67,7 @@
       </div>
       <div class="bg-card border border-borderline rounded-xl p-4">
         <p class="text-xs text-gray-400 uppercase tracking-wider">Floor Rule</p>
-        <p id="statFloor" class="text-2xl font-bold text-purple-300 mt-1">≤ AED 2</p>
+        <p id="statFloor" class="text-2xl font-bold text-purple-300 mt-1">&le; AED 2</p>
       </div>
       <div class="bg-card border border-borderline rounded-xl p-4">
         <p class="text-xs text-gray-400 uppercase tracking-wider">Drop Rule</p>
@@ -323,7 +323,7 @@
               <div>
                 <span class="gold-badge text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">${a.reason || 'Glitch'}</span>
                 <h3 class="text-sm font-bold text-white mt-2">${a.title || 'UAE Deal'}</h3>
-                <p class="text-xs text-gray-400 mt-0.5">${a.store || ''} • Seller: ${a.seller || 'Verified'}</p>
+                <p class="text-xs text-gray-400 mt-0.5">${a.store || ''} &bull; Seller: ${a.seller || 'Verified'}</p>
               </div>
               <span class="text-[11px] text-gray-500 whitespace-nowrap">${formatTime(a.timestamp)}</span>
             </div>
@@ -333,7 +333,7 @@
                 <p class="text-xl font-extrabold text-gold">AED ${Number(a.current_price || 0).toFixed(2)}</p>
               </div>
               <a href="${a.url}" target="_blank" rel="noopener" class="royal-btn text-white text-xs font-semibold px-3 py-2 rounded-lg">
-                Verify on Store →
+                Verify on Store &rarr;
               </a>
             </div>
           `;
