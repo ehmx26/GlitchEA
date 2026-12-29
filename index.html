@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAE GlitchRadar — Live Price Anomaly Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: '#09090f',
+            card: '#12121d',
+            borderline: '#232336',
+            royal: '#7c3aed',
+            gold: '#d4af37',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #09090f; color: #f3f4f6; }
+    .gold-badge { background: rgba(212, 175, 55, 0.14); color: #f3d26a; border: 1px solid rgba(212, 175, 55, 0.35); }
+    .royal-btn { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+    .royal-btn:hover { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- Header -->
+  <header class="border-b border-borderline bg-obsidian/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-royal/20 border border-royal/50 flex items-center justify-center text-gold font-extrabold text-sm">
+          GR
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">UAE GlitchRadar</h1>
+          <p class="text-[11px] text-gray-400">Live Noon.com &amp; Amazon.ae Anomaly Monitor</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span id="connStatus" class="text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
+          Not Connected
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-card border border-borderline rounded-xl p-4">
+        <p class="text-xs text-gray-400 uppercase tracking-wider">Active Watchlist</p>
+        <p id="statWatchlist" class="text-2xl font-bold text-white mt-1">0</p>
+      </div>
+      <div class="bg-card border border-borderline rounded-xl p-4">
+        <p class="text-xs text-gray-400 uppercase tracking-wider">Glitch Alerts</p>
+        <p id="statAlerts" class="text-2xl font-bold text-gold mt-1">0</p>
+      </div>
+      <div class="bg-card border border-borderline rounded-xl p-4">
+        <p class="text-xs text-gray-400 uppercase tracking-wider">Floor Rule</p>
+        <p id="statFloor" class="text-2xl font-bold text-purple-300 mt-1">≤ AED 2</p>
+      </div>
+      <div class="bg-card border border-borderline rounded-xl p-4">
+        <p class="text-xs text-gray-400 uppercase tracking-wider">Drop Rule</p>
+        <p id="statDrop" class="text-2xl font-bold text-emerald-300 mt-1">-75%</p>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex gap-2 border-b border-borderline pb-3 overflow-x-auto">
+      <button onclick="switchTab('alerts')" id="tab-alerts" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-royal text-white">
+        Live Alerts
+      </button>
+      <button onclick="switchTab('watchlist')" id="tab-watchlist" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-card">
+        Watchlist Manager
+      </button>
+      <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-card">
+        Firebase &amp; Rules
+      </button>
+    </div>
+
+    <!-- TAB 1: Live Alerts -->
+    <section id="panel-alerts" class="space-y-4">
+      <div id="alertsEmpty" class="bg-card border border-borderline rounded-xl p-10 text-center">
+        <p class="text-gray-300 font-medium">No glitch alerts recorded yet.</p>
+        <p class="text-xs text-gray-500 mt-1">Connect Firebase in the Settings tab and run your GitHub Actions workflow to start monitoring.</p>
+      </div>
+      <div id="alertsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 2: Watchlist Manager -->
+    <section id="panel-watchlist" class="hidden space-y-5">
+      <form id="addItemForm" class="bg-card border border-borderline rounded-xl p-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-4">
+          <label class="block text-xs text-gray-400 mb-1">Product Name (optional)</label>
+          <input id="itemTitle" type="text" placeholder="e.g. Sony WH-1000XM5"
+            class="w-full bg-obsidian border border-borderline rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-royal" />
+        </div>
+        <div class="md:col-span-5">
+          <label class="block text-xs text-gray-400 mb-1">Product URL (noon.com or amazon.ae)</label>
+          <input id="itemUrl" type="url" required placeholder="https://www.amazon.ae/dp/..."
+            class="w-full bg-obsidian border border-borderline rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-royal" />
+        </div>
+        <div class="md:col-span-3">
+          <button type="submit" class="w-full royal-btn text-white text-sm font-semibold py-2 px-4 rounded-lg transition">
+            + Add to Watchlist
+          </button>
+        </div>
+      </form>
+
+      <div class="bg-card border border-borderline rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-obsidian/80 text-xs uppercase text-gray-400 border-b border-borderline">
+              <tr>
+                <th class="px-4 py-3">Product</th>
+                <th class="px-4 py-3">Store / Seller</th>
+                <th class="px-4 py-3">Current</th>
+                <th class="px-4 py-3">30d Median</th>
+                <th class="px-4 py-3">Stock</th>
+                <th class="px-4 py-3">Last Checked</th>
+                <th class="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="watchlistBody" class="divide-y divide-borderline">
+              <tr>
+                <td colspan="7" class="px-4 py-8 text-center text-gray-500">Connect Firebase to load your watchlist.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Firebase & Rules -->
+    <section id="panel-settings" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Firebase Config -->
+      <div class="bg-card border border-borderline rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">1. Connect Firebase Firestore</h2>
+          <p class="text-xs text-gray-400 mt-1">
+            Paste your Firebase Web App <code class="text-purple-300">firebaseConfig</code> JSON object. Saved locally in your browser.
+          </p>
+        </div>
+        <textarea id="firebaseConfigInput" rows="8" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app",
+  "storageBucket": "your-app.appspot.com",
+  "messagingSenderId": "123456",
+  "appId": "1:123456:web:abcdef"
+}' class="w-full bg-obsidian border border-borderline rounded-lg p-3 text-xs font-mono text-gray-200 focus:outline-none focus:border-royal"></textarea>
+        <div class="flex gap-2">
+          <button onclick="saveFirebaseConfig()" class="royal-btn text-white text-sm font-semibold px-4 py-2 rounded-lg">
+            Save &amp; Connect
+          </button>
+          <button onclick="clearFirebaseConfig()" class="bg-obsidian border border-borderline text-gray-300 text-sm px-4 py-2 rounded-lg hover:border-red-500/50">
+            Disconnect
+          </button>
+        </div>
+      </div>
+
+      <!-- Anomaly Rules -->
+      <div class="bg-card border border-borderline rounded-xl p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">2. Anomaly Detection Rules</h2>
+          <p class="text-xs text-gray-400 mt-1">Synced directly to <code class="text-purple-300">settings/rules</code> in Firestore for your Python worker.</p>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Floor Glitch Price (AED)</label>
+            <input id="ruleFloor" type="number" step="0.5" value="2"
+              class="w-full bg-obsidian border border-borderline rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Min 30d Median for Floor Rule (AED)</label>
+            <input id="ruleMinMedian" type="number" step="5" value="50"
+              class="w-full bg-obsidian border border-borderline rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Sharp Drop Threshold (%)</label>
+            <input id="ruleDropPct" type="number" step="5" value="75"
+              class="w-full bg-obsidian border border-borderline rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+        <button onclick="saveRules()" class="gold-badge text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition">
+          Save Rules to Firestore
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, addDoc, setDoc, deleteDoc,
+      onSnapshot, query, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    let db = null;
+
+    window.switchTab = function(tab) {
+      ['alerts', 'watchlist', 'settings'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-royal text-white';
+        } else {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-card';
+        }
+      });
+    };
+
+    function formatTime(iso) {
+      if (!iso) return 'Pending';
+      const d = new Date(iso);
+      return isNaN(d) ? 'Pending' : d.toLocaleString('en-AE', {
+        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function setConnected(ok, msg) {
+      const el = document.getElementById('connStatus');
+      if (ok) {
+        el.textContent = msg || 'Live Firestore';
+        el.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else {
+        el.textContent = msg || 'Not Connected';
+        el.className = 'text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30';
+      }
+    }
+
+    function initFirebase(config) {
+      try {
+        const app = initializeApp(config);
+        db = getFirestore(app);
+        setConnected(true, 'Live Firestore');
+        subscribeData();
+      } catch (e) {
+        console.error(e);
+        setConnected(false, 'Config Error');
+      }
+    }
+
+    function subscribeData() {
+      // Rules listener
+      onSnapshot(doc(db, 'settings', 'rules'), (snap) => {
+        if (snap.exists()) {
+          const r = snap.data();
+          document.getElementById('ruleFloor').value = r.floor_price_aed ?? 2;
+          document.getElementById('ruleMinMedian').value = r.min_median_for_floor ?? 50;
+          document.getElementById('ruleDropPct').value = r.drop_percent_threshold ?? 75;
+          document.getElementById('statFloor').textContent = `≤ AED ${r.floor_price_aed ?? 2}`;
+          document.getElementById('statDrop').textContent = `-${r.drop_percent_threshold ?? 75}%`;
+        }
+      });
+
+      // Watchlist listener
+      onSnapshot(collection(db, 'watchlist'), (snap) => {
+        const body = document.getElementById('watchlistBody');
+        document.getElementById('statWatchlist').textContent = snap.size;
+        if (snap.empty) {
+          body.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No items yet. Add a Noon.com or Amazon.ae URL above.</td></tr>`;
+          return;
+        }
+        body.innerHTML = '';
+        snap.forEach((docSnap) => {
+          const item = docSnap.data();
+          const cur = item.current_price != null ? `AED ${Number(item.current_price).toFixed(2)}` : '—';
+          const med = item.median_30d != null ? `AED ${Number(item.median_30d).toFixed(2)}` : '—';
+          const stockBadge = item.in_stock === false
+            ? `<span class="text-xs px-2 py-0.5 rounded bg-red-500/15 text-red-300">Out</span>`
+            : `<span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">In Stock</span>`;
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-obsidian/40 transition';
+          tr.innerHTML = `
+            <td class="px-4 py-3">
+              <a href="${item.url}" target="_blank" rel="noopener" class="font-medium text-white hover:text-purple-300 line-clamp-1">
+                ${item.title || 'Tracked Item'}
+              </a>
+            </td>
+            <td class="px-4 py-3 text-gray-300 text-xs">
+              <div>${item.store || 'Store'}</div>
+              <div class="text-gray-500">${item.seller || ''}</div>
+            </td>
+            <td class="px-4 py-3 font-semibold text-white">${cur}</td>
+            <td class="px-4 py-3 text-gray-400">${med}</td>
+            <td class="px-4 py-3">${stockBadge}</td>
+            <td class="px-4 py-3 text-xs text-gray-400">${formatTime(item.last_checked)}</td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="deleteWatchItem('${docSnap.id}')" class="text-xs text-red-400 hover:text-red-300">Remove</button>
+            </td>
+          `;
+          body.appendChild(tr);
+        });
+      });
+
+      // Alerts listener
+      const alertsQ = query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(30));
+      onSnapshot(alertsQ, (snap) => {
+        const list = document.getElementById('alertsList');
+        const empty = document.getElementById('alertsEmpty');
+        document.getElementById('statAlerts').textContent = snap.size;
+        empty.classList.toggle('hidden', !snap.empty);
+        list.innerHTML = '';
+        snap.forEach((docSnap) => {
+          const a = docSnap.data();
+          const card = document.createElement('div');
+          card.className = 'bg-card border border-gold/40 rounded-xl p-4 flex flex-col justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="gold-badge text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">${a.reason || 'Glitch'}</span>
+                <h3 class="text-sm font-bold text-white mt-2">${a.title || 'UAE Deal'}</h3>
+                <p class="text-xs text-gray-400 mt-0.5">${a.store || ''} • Seller: ${a.seller || 'Verified'}</p>
+              </div>
+              <span class="text-[11px] text-gray-500 whitespace-nowrap">${formatTime(a.timestamp)}</span>
+            </div>
+            <div class="flex items-end justify-between pt-2 border-t border-borderline">
+              <div>
+                <p class="text-[11px] text-gray-400">30d Median: <span class="line-through">AED ${Number(a.median_30d || 0).toFixed(2)}</span></p>
+                <p class="text-xl font-extrabold text-gold">AED ${Number(a.current_price || 0).toFixed(2)}</p>
+              </div>
+              <a href="${a.url}" target="_blank" rel="noopener" class="royal-btn text-white text-xs font-semibold px-3 py-2 rounded-lg">
+                Verify on Store →
+              </a>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+      });
+    }
+
+    // Add item
+    document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!db) { alert('Connect Firebase first in the Firebase & Rules tab.'); return; }
+      const url = document.getElementById('itemUrl').value.trim();
+      const title = document.getElementById('itemTitle').value.trim();
+      const store = url.includes('noon.com') ? 'Noon.com' : url.includes('amazon.ae') ? 'Amazon.ae' : 'Other';
+      await addDoc(collection(db, 'watchlist'), {
+        title: title || 'Pending Fetch...',
+        url,
+        store,
+        active: true,
+        in_stock: true,
+        current_price: null,
+        median_30d: null,
+        last_checked: null,
+      });
+      e.target.reset();
+    });
+
+    window.deleteWatchItem = async (id) => {
+      if (!db) return;
+      if (confirm('Remove this item from your watchlist?')) {
+        await deleteDoc(doc(db, 'watchlist', id));
+      }
+    };
+
+    window.saveFirebaseConfig = () => {
+      const raw = document.getElementById('firebaseConfigInput').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        localStorage.setItem('uae_glitchradar_fb', JSON.stringify(parsed));
+        location.reload();
+      } catch {
+        alert('Invalid JSON. Paste the exact firebaseConfig JSON object.');
+      }
+    };
+
+    window.clearFirebaseConfig = () => {
+      localStorage.removeItem('uae_glitchradar_fb');
+      location.reload();
+    };
+
+    window.saveRules = async () => {
+      if (!db) { alert('Connect Firebase first.'); return; }
+      await setDoc(doc(db, 'settings', 'rules'), {
+        floor_price_aed: parseFloat(document.getElementById('ruleFloor').value) || 2,
+        min_median_for_floor: parseFloat(document.getElementById('ruleMinMedian').value) || 50,
+        drop_percent_threshold: parseFloat(document.getElementById('ruleDropPct').value) || 75,
+      });
+      alert('Anomaly rules synced to Firestore.');
+    };
+
+    // Auto-load saved config
+    const saved = localStorage.getItem('uae_glitchradar_fb');
+    if (saved) {
+      document.getElementById('firebaseConfigInput').value = JSON.stringify(JSON.parse(saved), null, 2);
+      initFirebase(JSON.parse(saved));
+    }
+  </script>
+</body>
+</html>
